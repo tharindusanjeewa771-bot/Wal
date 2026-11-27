@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3-Step Media Unlock</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .box {
+      width: 100%;
+      max-width: 560px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 22px;
+      margin-top: 15px;
+    }
+    h1 { font-size: 20px; margin-bottom: 6px; color: #38bdf8; }
+    .sub { font-size: 13px; color: #cbd5e1; margin-bottom: 18px; }
+    label { display: block; font-size: 13px; margin-bottom: 6px; color: #e2e8f0; }
+    input, select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-gray { background: #334155; color: #e2e8f0; width: auto; padding: 8px 12px; font-size: 12px; }
+    .step-btn {
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #475569;
+      margin-bottom: 10px;
+      cursor: not-allowed;
+    }
+    .step-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    .step-btn.done {
+      background: #14532d;
+      color: #86efac;
+      border: 1px solid #22c55e;
+      cursor: default;
+    }
+    .locked-card {
+      background: #0f172a;
+      border: 1px dashed #64748b;
+      border-radius: 10px;
+      padding: 30px 15px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .media-area {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .media-area img, .media-area video {
+      width: 100%;
+      max-height: 400px;
+      border-radius: 10px;
+      background: #000;
+    }
+    .share-result {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      background: #0f172a;
+      border-radius: 10px;
+      border: 1px solid #38bdf8;
+    }
+    /* Ad Modal */
+    .ad-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .ad-box {
+      width: 100%;
+      max-width: 400px;
+      background: #1e293b;
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+    .timer {
+      background: #f59e0b;
+      color: #000;
+      font-weight: bold;
+      padding: 6px 14px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+    .ad-banner {
+      background: #0f172a;
+      border: 1px dashed #94a3b8;
+      padding: 30px 15px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- CREATOR SCREEN -->
+  <div class="box" id="creatorBox">
+    <h1>3-Step Media Link Maker</h1>
+    <p class="sub">Photo හෝ Video Link එකක් දාලා Share Link එකක් හදාගන්න.</p>
+
+    <div class="row">
+      <button type="button" class="btn-gray" onclick="fillSample('video')">Test Sample Video</button>
+      <button type="button" class="btn-gray" onclick="fillSample('image')">Test Sample Photo</button>
+    </div>
+
+    <label>Title (මාතෘකාව)</label>
+    <input type="text" id="titleInput" placeholder="My Video or Photo" />
+
+    <label>Type (වර්ගය)</label>
+    <select id="typeInput">
+      <option value="video">Video (.mp4 link)</option>
+      <option value="image">Photo (.jpg / .png link)</option>
+    </select>
+
+    <label>Media Link (URL)</label>
+    <input type="text" id="urlInput" placeholder="https://..." />
+
+    <button class="btn-blue" onclick="makeShareLink()">Generate Share Link</button>
+
+    <div class="share-result" id="shareBox">
+      <label>Generated Link:</label>
+      <input type="text" id="shareUrlOutput" readonly />
+      <div class="row" style="margin-bottom:0;">
+        <button type="button" class="btn-gray" style="background:#16a34a;color:#fff;" onclick="copyShareUrl()">Copy Link</button>
+        <button type="button" class="btn-gray" style="background:#2563eb;color:#fff;" onclick="openShareUrl()">Open / Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER / UNLOCK SCREEN -->
+  <div class="box hide" id="viewerBox">
+    <h1 id="viewTitle">Locked Content</h1>
+    <p class="sub" id="viewSub">Step 3ක් සම්පූර්ණ කරන්න (එක Step එකකට තත්පර 10ක Ad එකක්).</p>
+
+    <div class="locked-card" id="lockedCard">
+      <div style="font-size:32px; margin-bottom:8px;">🔒</div>
+      <div>Completed Steps: <strong id="doneCount">0</strong> / 3</div>
+    </div>
+
+    <div class="media-area hide" id="mediaArea"></div>
+
+    <div id="buttonsList">
+      <button class="step-btn active" id="s1" onclick="runAd(1)">Step 1: Watch 10s Ad to Unlock</button>
+      <button class="step-btn" id="s2" onclick="runAd(2)" disabled>Step 2: Locked</button>
+      <button class="step-btn" id="s3" onclick="runAd(3)" disabled>Step 3: Locked</button>
+    </div>
+  </div>
+
+  <!-- 10 SECOND AD MODAL -->
+  <div class="ad-modal" id="adModal">
+    <div class="ad-box">
+      <div class="timer" id="timerText">10s</div>
+      <!-- ඔයාගේ Ad Code එක මෙතනට දාන්න පුළුවන් -->
+      <div class="ad-banner">
+        <div style="font-weight:bold; margin-bottom:6px;">AD PLAYING...</div>
+        <div style="font-size:13px; color:#cbd5e1;">Please wait 10 seconds to finish this step.</div>
+      </div>
+      <div style="font-size:12px; color:#94a3b8;">Step <span id="adStepLabel">1</span></div>
+    </div>
+  </div>
+
+  <script>
+    let completed = 0;
+    let running = false;
+    let currentMedia = null;
+
+    // Load data from URL hash (#m=...)
+    window.addEventListener("DOMContentLoaded", () => {
+      const hash = window.location.hash || "";
+      if (hash.startsWith("#m=")) {
+        try {
+          const raw = decodeURIComponent(hash.slice(3));
+          currentMedia = JSON.parse(raw);
+          if (currentMedia && currentMedia.url) {
+            showViewer();
+          }
+        } catch (err) {
+          console.log("Invalid link hash");
+        }
+      }
+    });
+
+    function fillSample(kind) {
+      if (kind === "video") {
+        document.getElementById("titleInput").value = "Sample Video";
+        document.getElementById("typeInput").value = "video";
+        document.getElementById("urlInput").value = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+      } else {
+        document.getElementById("titleInput").value = "Sample Photo";
+        document.getElementById("typeInput").value = "image";
+        document.getElementById("urlInput").value = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800";
+      }
+    }
+
+    function makeShareLink() {
+      const title = document.getElementById("titleInput").value.trim() || "Shared Media";
+      const type = document.getElementById("typeInput").value;
+      const url = document.getElementById("urlInput").value.trim();
+
+      if (!url) {
+        alert("කරුණාකර Link එකක් ඇතුළත් කරන්න (නැත්නම් උඩ Test Sample button එක ඔබන්න).");
+        return;
+      }
+
+      const dataObj = { title, type, url };
+      const encoded = encodeURIComponent(JSON.stringify(dataObj));
+      const base = window.location.href.split("#")[0];
+      const fullLink = base + "#m=" + encoded;
+
+      document.getElementById("shareUrlOutput").value = fullLink;
+      document.getElementById("shareBox").style.display = "block";
+    }
+
+    function copyShareUrl() {
+      const el = document.getElementById("shareUrlOutput");
+      el.select();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.value).catch(() => {});
+      }
+      document.execCommand("copy");
+      alert("Link Copy වුණා!");
+    }
+
+    function openShareUrl() {
+      const link = document.getElementById("shareUrlOutput").value;
+      if (link) {
+        window.location.href = link;
+        window.location.reload();
+      }
+    }
+
+    function showViewer() {
+      document.getElementById("creatorBox").classList.add("hide");
+      document.getElementById("viewerBox").classList.remove("hide");
+      document.getElementById("viewTitle").textContent = currentMedia.title || "Locked Content";
+    }
+
+    function runAd(step) {
+      if (running) return;
+      if (step !== completed + 1) return;
+
+      running = true;
+      let sec = 10;
+      document.getElementById("adStepLabel").textContent = step;
+      document.getElementById("timerText").textContent = sec + "s";
+      document.getElementById("adModal").style.display = "flex";
+
+      const interval = setInterval(() => {
+        sec--;
+        document.getElementById("timerText").textContent = sec + "s";
+        if (sec <= 0) {
+          clearInterval(interval);
+          document.getElementById("adModal").style.display = "none";
+          running = false;
+          finishStep(step);
+        }
+      }, 1000);
+    }
+
+    function finishStep(step) {
+      completed = step;
+      document.getElementById("doneCount").textContent = completed;
+
+      const btn = document.getElementById("s" + step);
+      btn.className = "step-btn done";
+      btn.disabled = true;
+      btn.textContent = "Step " + step + " Completed ✓";
+
+      if (step < 3) {
+        const nextBtn = document.getElementById("s" + (step + 1));
+        nextBtn.disabled = false;
+        nextBtn.className = "step-btn active";
+        nextBtn.textContent = "Step " + (step + 1) + ": Watch 10s Ad to Unlock";
+      } else {
+        revealMedia();
+      }
+    }
+
+    function revealMedia() {
+      document.getElementById("lockedCard").classList.add("hide");
+      document.getElementById("buttonsList").classList.add("hide");
+      document.getElementById("viewSub").textContent = "Unlocked!";
+
+      const area = document.getElementById("mediaArea");
+      area.classList.remove("hide");
+
+      if (currentMedia.type === "image") {
+        area.innerHTML = '<img src="' + currentMedia.url + '" alt="Media" />';
+      } else {
+        area.innerHTML = '<video src="' + currentMedia.url + '" controls autoplay playsinline></video>';
+      }
+    }
+  </script>
+</body>
+</html>
